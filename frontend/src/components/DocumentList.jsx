@@ -1,52 +1,47 @@
-function formatSize(bytes) {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
-}
+import { AnimatePresence, motion } from 'motion/react'
+import DocumentItem from './DocumentItem.jsx'
 
-function describe(doc) {
-  if (doc.status === 'processing') return 'Reading…'
-  if (doc.status === 'failed') return doc.error
-  return formatSize(doc.size_bytes)
-}
-
-export default function DocumentList({ documents, excluded, onToggle, onDelete }) {
+export default function DocumentList({
+  documents,
+  excluded,
+  allSelected,
+  onToggle,
+  onToggleAll,
+  onDelete,
+}) {
   if (documents.length === 0) return null
 
-  function confirmDelete(doc) {
-    if (window.confirm(`Delete ${doc.filename}?`)) onDelete(doc.id)
-  }
+  const readyCount = documents.filter((doc) => doc.status === 'ready').length
 
   return (
-    <section aria-labelledby="documents-heading">
-      <h2 id="documents-heading">Search in</h2>
+    <section className="library" aria-labelledby="library-heading">
+      <div className="library-header">
+        <h2 id="library-heading">Search in</h2>
+        {readyCount > 1 && (
+          <button type="button" className="text-button" onClick={() => onToggleAll(!allSelected)}>
+            {allSelected ? 'Clear all' : 'Select all'}
+          </button>
+        )}
+      </div>
       <ul className="documents">
-        {documents.map((doc) => (
-          <li key={doc.id} className={`document document-${doc.status}`}>
-            <label>
-              <input
-                type="checkbox"
-                checked={doc.status === 'ready' && !excluded.has(doc.id)}
-                disabled={doc.status !== 'ready'}
-                onChange={() => onToggle(doc.id)}
-              />
-              <span className="document-text">
-                <span className="document-name" title={doc.filename}>
-                  {doc.filename}
-                </span>
-                <span className="document-status">{describe(doc)}</span>
-              </span>
-            </label>
-            <button
-              type="button"
-              className="text-button"
-              aria-label={`Delete ${doc.filename}`}
-              onClick={() => confirmDelete(doc)}
+        <AnimatePresence initial={false}>
+          {documents.map((doc) => (
+            <motion.li
+              key={doc.id}
+              className="document-row"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
             >
-              Delete
-            </button>
-          </li>
-        ))}
+              <DocumentItem
+                doc={doc}
+                selected={!excluded.has(doc.id)}
+                onToggle={onToggle}
+                onDelete={onDelete}
+              />
+            </motion.li>
+          ))}
+        </AnimatePresence>
       </ul>
     </section>
   )

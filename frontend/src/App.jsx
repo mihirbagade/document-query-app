@@ -1,12 +1,17 @@
-import { useMemo, useState } from 'react'
+import { AnimatePresence, MotionConfig, motion } from 'motion/react'
+import { useCallback, useMemo, useState } from 'react'
 import DocumentList from './components/DocumentList.jsx'
+import Footer from './components/Footer.jsx'
 import Results from './components/Results.jsx'
-import UploadArea from './components/UploadArea.jsx'
+import SearchField from './components/SearchField.jsx'
+import UploadButton from './components/UploadButton.jsx'
 import { useDocuments } from './hooks/useDocuments.js'
+import { useFileDrop } from './hooks/useFileDrop.js'
 import { useQuery } from './hooks/useQuery.js'
 
 export default function App() {
-  const { documents, errors, upload, remove, refresh } = useDocuments()
+  const { documents, offline, uploading, errors, upload, remove, refresh, dismissErrors } =
+    useDocuments()
   const [question, setQuestion] = useState('')
   // Tracking what is switched off means new uploads are searched by default.
   const [excluded, setExcluded] = useState(() => new Set())
@@ -21,6 +26,14 @@ export default function App() {
   )
   const query = useQuery(question, searchedIds)
 
+  const handleFiles = useCallback(
+    (files) => {
+      if (files.length > 0 && !uploading) upload(files)
+    },
+    [upload, uploading],
+  )
+  const dragging = useFileDrop(handleFiles)
+
   function toggle(id) {
     setExcluded((current) => {
       const next = new Set(current)
@@ -30,52 +43,80 @@ export default function App() {
   }
 
   return (
-    <div className="layout">
-      <aside className="sidebar">
-        <h1>Document Query</h1>
-        <UploadArea onUpload={upload} />
-        {errors.length > 0 && (
-          <div className="notice" role="alert">
-            {errors.map((message) => (
-              <p key={message}>{message}</p>
-            ))}
-            {documents === null && (
-              <button type="button" className="text-button" onClick={refresh}>
-                Try again
-              </button>
-            )}
-          </div>
-        )}
-        <DocumentList
-          documents={documents ?? []}
-          excluded={excluded}
-          onToggle={toggle}
-          onDelete={remove}
-        />
-      </aside>
+    <MotionConfig reducedMotion="user" transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}>
+      <div className="layout">
+        <aside className="sidebar">
+          <h1 className="brand">
+            <img src="/favicon.svg" alt="" width="32" height="32" />
+            Document Query
+          </h1>
 
-      <main className="main">
-        <label className="question-label" htmlFor="question">
-          What do you want to find?
-        </label>
-        <input
-          id="question"
-          className="question"
-          type="search"
-          value={question}
-          maxLength={300}
-          autoComplete="off"
-          placeholder="How long do refunds take?"
-          onChange={(event) => setQuestion(event.target.value)}
-        />
-        <Results
-          query={query}
-          question={question}
-          loaded={documents !== null}
-          readyCount={readyIds.length}
-          searchedCount={searchedIds.length}
-        />
-      </main>
-    </div>
+          <UploadButton uploading={uploading} onFiles={handleFiles} />
+
+          <AnimatePresence initial={false}>
+            {errors.length > 0 && (
+              <motion.div
+                className="notice"
+                role="alert"
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+              >
+                {errors.map((message, index) => (
+                  <p key={index}>{message}</p>
+                ))}
+                <button type="button" className="text-button" onClick={dismissErrors}>
+                  Dismiss
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <DocumentList
+            documents={documents ?? []}
+            excluded={excluded}
+            allSelected={searchedIds.length === readyIds.length}
+            onToggle={toggle}
+            onToggleAll={(selected) => setExcluded(new Set(selected ? [] : readyIds))}
+            onDelete={remove}
+          />
+        </aside>
+
+        <div className="content">
+          <main className="main">
+            <SearchField
+              value={question}
+              loading={query.status === 'loading'}
+              onChange={setQuestion}
+            />
+            <Results
+              query={query}
+              question={question}
+              loaded={documents !== null}
+              offline={offline}
+              hasDocuments={documents?.length > 0}
+              readyCount={readyIds.length}
+              searchedCount={searchedIds.length}
+              onRetry={refresh}
+            />
+          </main>
+          <Footer />
+        </div>
+      </div>
+
+      <AnimatePresence>
+        {dragging && (
+          <motion.div
+            className="drop-overlay"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+          >
+            <p>{uploading ? 'Wait for the current upload to finish' : 'Drop to upload'}</p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </MotionConfig>
   )
 }
