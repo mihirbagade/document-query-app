@@ -1,0 +1,295 @@
+:root {
+  --page: #131926;
+  --panel: #1d2435;
+  --field: #10141d;
+  --line: #343d54;
+  --text: #f3f5fa;
+  --muted: #a9b4d0;
+  --accent: #a3b8ff;
+  --mark: #f2c14e;
+  --danger: #ffa8a0;
+
+  color-scheme: dark;
+  font-family: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--page);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+p,
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Layout */
+
+.layout {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 32px 24px;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+}
+
+.sidebar h1 {
+  font-size: 1.375rem;
+  letter-spacing: -0.02em;
+}
+
+.sidebar h2 {
+  margin-bottom: 8px;
+  font-size: 0.9375rem;
+}
+
+.main {
+  width: 100%;
+  max-width: 820px;
+  padding: 32px 48px 64px;
+}
+
+/* Controls */
+
+.button {
+  padding: 10px 16px;
+  font-weight: 600;
+  color: var(--field);
+  background: var(--accent);
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  background: #bccbff;
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.text-button {
+  padding: 4px 0;
+  font-size: 0.875rem;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.text-button:hover {
+  text-decoration: underline;
+}
+
+.upload {
+  padding: 16px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+}
+
+.upload-active {
+  background: var(--field);
+  border-color: var(--accent);
+}
+
+.upload p {
+  margin-top: 10px;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.notice {
+  font-size: 0.875rem;
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+
+/* Documents */
+
+.document {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.document label {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  min-width: 0;
+}
+
+.document-ready label {
+  cursor: pointer;
+}
+
+.document input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 4px 0 0;
+  accent-color: var(--accent);
+}
+
+.document-text {
+  min-width: 0;
+}
+
+.document-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.document-status {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.document-failed .document-status {
+  color: var(--danger);
+}
+
+/* Query */
+
+.question-label {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.question {
+  width: 100%;
+  padding: 14px 16px;
+  font-size: 1.125rem;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.question::placeholder {
+  color: #8290b0;
+}
+
+.message {
+  margin-top: 24px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+/* Results */
+
+.results {
+  margin-top: 12px;
+  transition: opacity 120ms;
+}
+
+.results-stale {
+  opacity: 0.6;
+}
+
+.result {
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.result-source {
+  margin-bottom: 4px;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.result-answer,
+.result-context {
+  max-width: 68ch;
+  font-size: 1.125rem;
+}
+
+.result-context {
+  white-space: pre-line;
+}
+
+mark {
+  padding: 0 2px;
+  margin: 0 -2px;
+  color: var(--field);
+  background: var(--mark);
+  border-radius: 3px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 800px) {
+  .layout {
+    display: block;
+  }
+
+  .sidebar {
+    padding: 24px 20px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .documents {
+    max-height: 240px;
+    overflow-y: auto;
+  }
+
+  .main {
+    padding: 24px 20px 48px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .results {
+    transition: none;
+  }
+}
