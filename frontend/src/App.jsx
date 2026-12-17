@@ -1,10 +1,11 @@
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { useCallback, useMemo, useState } from 'react'
 import DocumentList from './components/DocumentList.jsx'
+import DropZone from './components/DropZone.jsx'
 import Footer from './components/Footer.jsx'
+import Logo from './components/Logo.jsx'
 import Results from './components/Results.jsx'
 import SearchField from './components/SearchField.jsx'
-import UploadButton from './components/UploadButton.jsx'
 import { useDocuments } from './hooks/useDocuments.js'
 import { useFileDrop } from './hooks/useFileDrop.js'
 import { useQuery } from './hooks/useQuery.js'
@@ -25,6 +26,10 @@ export default function App() {
     [readyIds, excluded],
   )
   const query = useQuery(question, searchedIds)
+  const busy =
+    uploading ||
+    query.status === 'loading' ||
+    (documents ?? []).some((doc) => doc.status === 'processing')
 
   const handleFiles = useCallback(
     (files) => {
@@ -47,11 +52,9 @@ export default function App() {
       <div className="layout">
         <aside className="sidebar">
           <h1 className="brand">
-            <img src="/favicon.svg" alt="" width="32" height="32" />
+            <Logo busy={busy} />
             Document Query
           </h1>
-
-          <UploadButton uploading={uploading} onFiles={handleFiles} />
 
           <AnimatePresence initial={false}>
             {errors.length > 0 && (
@@ -75,11 +78,13 @@ export default function App() {
           <DocumentList
             documents={documents ?? []}
             excluded={excluded}
-            allSelected={searchedIds.length === readyIds.length}
+            selectedCount={searchedIds.length}
             onToggle={toggle}
             onToggleAll={(selected) => setExcluded(new Set(selected ? [] : readyIds))}
             onDelete={remove}
           />
+
+          <DropZone uploading={uploading} onFiles={handleFiles} />
         </aside>
 
         <div className="content">

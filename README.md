@@ -47,6 +47,9 @@ npm run dev
 
 Open http://localhost:5173. Vite forwards `/api` to port 8000; set `API_URL` to change that.
 
+To try it on a phone, run `npm run dev:mobile` instead and open the **Network** address it prints.
+The phone must be on the same Wi-Fi. Anyone on that network can open the app while it runs.
+
 ## Project structure
 
 ```

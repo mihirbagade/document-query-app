@@ -1,6 +1,6 @@
 import { motion } from 'motion/react'
-import PageIllustration from './PageIllustration.jsx'
-import ResultItem from './ResultItem.jsx'
+import ResultList from './ResultList.jsx'
+import Scene from './Scene.jsx'
 
 function EmptyState({ title, children, illustrated = false }) {
   return (
@@ -11,7 +11,7 @@ function EmptyState({ title, children, illustrated = false }) {
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
     >
-      {illustrated && <PageIllustration />}
+      {illustrated && <Scene />}
       <div>
         <h2>{title}</h2>
         {children}
@@ -56,8 +56,8 @@ export default function Results({
   }
   if (searchedCount === 0) {
     return (
-      <EmptyState title="No documents selected">
-        <p>Tick at least one document to search in.</p>
+      <EmptyState title="All documents are off">
+        <p>Turn on at least one document to search in it.</p>
       </EmptyState>
     )
   }
@@ -88,17 +88,5 @@ export default function Results({
     )
   }
 
-  const count = data.results.length
-  return (
-    <div className="results">
-      <p className="results-count" role="status">
-        {count} {count === 1 ? 'passage' : 'passages'}, best match first
-      </p>
-      <ol>
-        {data.results.map((result, index) => (
-          <ResultItem key={result.passage_id} result={result} index={index} />
-        ))}
-      </ol>
-    </div>
-  )
+  return <ResultList results={data.results} />
 }

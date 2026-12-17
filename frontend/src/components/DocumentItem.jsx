@@ -1,41 +1,43 @@
 import { useState } from 'react'
-
-function formatSize(bytes) {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
-}
+import { formatAge, formatSize } from '../format.js'
+import FileIcon from './FileIcon.jsx'
 
 function describe(doc) {
   if (doc.status === 'processing') return 'Reading…'
   if (doc.status === 'failed') return doc.error
-  return `${doc.filename.split('.').pop().toUpperCase()}, ${formatSize(doc.size_bytes)}`
+  return `${formatSize(doc.size_bytes)}, ${formatAge(doc.created_at)}`
 }
 
 export default function DocumentItem({ doc, selected, onToggle, onDelete }) {
   const [confirming, setConfirming] = useState(false)
   const ready = doc.status === 'ready'
+  const active = ready && selected
 
   return (
-    <div className={`document is-${doc.status}`}>
+    <div className={`document is-${doc.status}${active ? ' is-active' : ''}`}>
       <label>
-        <input
-          type="checkbox"
-          checked={ready && selected}
-          disabled={!ready}
-          onChange={() => onToggle(doc.id)}
-        />
+        <FileIcon filename={doc.filename} status={doc.status} />
         <span className="document-text">
           <span className="document-name" title={doc.filename}>
             {doc.filename}
           </span>
           <span className="document-status">{describe(doc)}</span>
         </span>
+        {ready && !confirming && (
+          <input
+            type="checkbox"
+            role="switch"
+            className="switch"
+            aria-label={`Search in ${doc.filename}`}
+            checked={selected}
+            onChange={() => onToggle(doc.id)}
+          />
+        )}
       </label>
 
       {confirming ? (
         <div
-          className="document-actions"
+          className="document-confirm"
           onKeyDown={(event) => event.key === 'Escape' && setConfirming(false)}
         >
           <button
