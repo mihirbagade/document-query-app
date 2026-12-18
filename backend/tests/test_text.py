@@ -28,6 +28,22 @@ def test_wrapped_lines_are_joined_but_list_items_are_not():
     ]
 
 
+def test_short_lines_like_cv_headings_stay_separate():
+    text = (
+        "Communication and Presentation Skills\n"
+        "INTERNSHIP EXPERIENCE\n"
+        "Full Stack Developer\n"
+        "• Built registration forms with React, which cut sign-up time by\n"
+        "half for new users."
+    )
+    assert split_sentences(text) == [
+        "Communication and Presentation Skills",
+        "INTERNSHIP EXPERIENCE",
+        "Full Stack Developer",
+        "• Built registration forms with React, which cut sign-up time by half for new users.",
+    ]
+
+
 def test_passages_stay_within_the_limit_and_lose_nothing():
     text = "A sentence about shipping. " * 100 + "x" * 1500
     passages = split_passages(text)

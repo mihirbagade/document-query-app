@@ -16,6 +16,7 @@ from app.exceptions import (
     UnsupportedFileType,
 )
 from app.models import Document, DocumentStatus, Passage
+from app.services.embeddings import embed_document
 from app.services.extraction import SUPPORTED_EXTENSIONS, extract_pages
 from app.services.text import split_passages
 
@@ -51,42 +52,58 @@ def _shorten(filename: str, max_length: int = 255) -> str:
     return path.stem[: max_length - len(path.suffix)] + path.suffix
 
 
-async def create_document(session: AsyncSession, filename: str, size_bytes: int) -> Document:
-    document = Document(filename=filename, size_bytes=size_bytes)
+async def create_document(
+    session: AsyncSession, owner_id: int, filename: str, size_bytes: int
+) -> Document:
+    document = Document(owner_id=owner_id, filename=filename, size_bytes=size_bytes)
     session.add(document)
     await session.commit()
     return document
 
 
-async def list_documents(session: AsyncSession) -> list[Document]:
-    result = await session.scalars(select(Document).order_by(Document.id.desc()))
+async def list_documents(session: AsyncSession, owner_id: int) -> list[Document]:
+    result = await session.scalars(
+        select(Document).where(Document.owner_id == owner_id).order_by(Document.id.desc())
+    )
     return list(result)
 
 
-async def get_document(session: AsyncSession, document_id: int) -> Document:
+async def get_document(session: AsyncSession, owner_id: int, document_id: int) -> Document:
     document = await session.get(Document, document_id)
-    if document is None:
+    # Someone else's document gets the same answer as a missing one, so ids reveal nothing.
+    if document is None or document.owner_id != owner_id:
         raise DocumentNotFound(document_id)
     return document
 
 
-async def delete_document(session: AsyncSession, document_id: int) -> None:
-    document = await get_document(session, document_id)
+async def delete_document(session: AsyncSession, owner_id: int, document_id: int) -> None:
+    document = await get_document(session, owner_id, document_id)
     await session.delete(document)
     await session.commit()
 
 
 async def process_document(document_id: int, filename: str, data: bytes) -> None:
-    """Background task: extract the text, split it and store the passages."""
+    """Background task: extract the text, split it and store the passages, then embed them.
+
+    The document is searchable by keyword as soon as its passages are stored. Embedding
+    comes after, and if it fails the passages are picked up again at the next startup.
+    """
     try:
         # Parsing is CPU-bound, so keep it off the event loop.
         rows = await asyncio.to_thread(_build_passages, document_id, filename, data)
         await _store_passages(document_id, rows)
     except ExtractionError as exc:
         await _mark_failed(document_id, str(exc))
+        return
     except Exception:
         logger.exception("Could not process document %s", document_id)
         await _mark_failed(document_id, "Something went wrong while reading this file.")
+        return
+
+    try:
+        await embed_document(document_id)
+    except Exception:
+        logger.exception("Could not embed document %s; it will be retried at startup", document_id)
 
 
 def _build_passages(document_id: int, filename: str, data: bytes) -> list[dict]:

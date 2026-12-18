@@ -9,11 +9,13 @@ def passage(position: int, content: str) -> tuple[Passage, str]:
 
 
 def test_long_words_use_the_fulltext_index_and_short_ones_do_not():
-    compiled = candidates_statement(["refund", "ai"], [4]).compile(dialect=mysql.dialect())
+    compiled = candidates_statement(["refund", "ai"], 7, [4]).compile(dialect=mysql.dialect())
     assert "AGAINST (%s IN BOOLEAN MODE)" in str(compiled)
     assert "REGEXP" in str(compiled)
     assert "refund*" in compiled.params.values()
     assert r"\bai\b" in compiled.params.values()
+    assert "documents.owner_id = %s" in str(compiled)
+    assert 7 in compiled.params.values()
 
 
 def test_passage_covering_more_terms_ranks_first():

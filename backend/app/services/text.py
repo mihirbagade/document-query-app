@@ -11,6 +11,12 @@ WORD = re.compile(r"\w+")
 _BLOCK_BREAK = re.compile(r"\n\s*\n|\n(?=\s*(?:[-*•#]+|\d+[.)])\s)")
 _SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+(?=[\"'(\[]?[A-Z0-9])")
 
+# Lines wrapped to fit a page are long. A short line followed by one that starts like a new
+# sentence is a heading, a job title or a list entry, as in CVs and forms, so it stands alone.
+SHORT_LINE = 60
+_STARTS_NEW_LINE = re.compile(r"[A-Z0-9\"'(\[•]")
+_CONTINUES = (",", ";", "-", "–", "(", "&", "/")
+
 STOP_WORDS = frozenset(
     """
     a about an and any are as at be been but by can could did do does for from get had has have
@@ -58,9 +64,28 @@ def search_terms(question: str) -> list[str]:
 def split_sentences(value: str) -> list[str]:
     sentences: list[str] = []
     for block in _BLOCK_BREAK.split(value):
-        block = " ".join(block.split())
-        sentences.extend(part for part in _SENTENCE_BREAK.split(block) if part)
+        for unit in _split_short_lines(block):
+            unit = " ".join(unit.split())
+            sentences.extend(part for part in _SENTENCE_BREAK.split(unit) if part)
     return sentences
+
+
+def _split_short_lines(block: str) -> list[str]:
+    lines = [line.strip() for line in block.split("\n") if line.strip()]
+    units: list[list[str]] = []
+    for index, line in enumerate(lines):
+        previous = lines[index - 1] if index else None
+        stands_alone = (
+            previous is not None
+            and len(previous) <= SHORT_LINE
+            and not previous.endswith(_CONTINUES)
+            and _STARTS_NEW_LINE.match(line)
+        )
+        if not units or stands_alone:
+            units.append([line])
+        else:
+            units[-1].append(line)
+    return [" ".join(unit) for unit in units]
 
 
 def split_passages(value: str, max_length: int = PASSAGE_LENGTH) -> list[str]:

@@ -30,12 +30,12 @@ class RankedPassage:
     score: float
 
 
-async def search(session: AsyncSession, request: QueryRequest) -> QueryResponse:
+async def search(session: AsyncSession, owner_id: int, request: QueryRequest) -> QueryResponse:
     terms = search_terms(request.question)
     if not terms:
         return QueryResponse(question=request.question, terms=[], results=[])
 
-    rows = await session.execute(candidates_statement(terms, request.document_ids))
+    rows = await session.execute(candidates_statement(terms, owner_id, request.document_ids))
     ranked = rank([(passage, filename) for passage, filename in rows], terms)
 
     return QueryResponse(
@@ -56,14 +56,16 @@ async def search(session: AsyncSession, request: QueryRequest) -> QueryResponse:
     )
 
 
-def candidates_statement(terms: list[str], document_ids: list[int] | None) -> Select:
+def candidates_statement(
+    terms: list[str], owner_id: int, document_ids: list[int] | None = None
+) -> Select:
     long_terms = [term for term in terms if len(term) >= MIN_INDEXED_LENGTH]
     short_terms = [term for term in terms if len(term) < MIN_INDEXED_LENGTH]
 
     statement = (
         select(Passage, Document.filename)
         .join(Document, Document.id == Passage.document_id)
-        .where(Document.status == DocumentStatus.READY)
+        .where(Document.owner_id == owner_id, Document.status == DocumentStatus.READY)
         .limit(MAX_CANDIDATES)
     )
     if document_ids is not None:

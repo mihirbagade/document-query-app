@@ -12,7 +12,7 @@ const EXAMPLES = [
 
 const isTyping = (element) => element.matches('input:not([type=checkbox]), textarea')
 
-export default function SearchField({ value, loading, onChange }) {
+export default function SearchField({ value, loading, canAsk, asking, onChange, onAsk }) {
   const input = useRef(null)
   const [focused, setFocused] = useState(false)
   const example = useTypedExamples(EXAMPLES, focused || value !== '')
@@ -35,8 +35,11 @@ export default function SearchField({ value, loading, onChange }) {
 
   function handleInputKey(event) {
     if (event.key === 'Escape') clear()
-    // Results are already showing, so Enter only needs to put a phone keyboard away.
-    if (event.key === 'Enter') input.current.blur()
+    // Search results update as you type. Enter asks for a written answer on top.
+    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+      input.current.blur()
+      onAsk()
+    }
   }
 
   return (
@@ -76,9 +79,22 @@ export default function SearchField({ value, loading, onChange }) {
             onKeyDown={handleInputKey}
           />
           {value ? (
-            <button type="button" className="text-button" onClick={clear}>
-              Clear
-            </button>
+            <>
+              <button type="button" className="text-button" onClick={clear}>
+                Clear
+              </button>
+              <button
+                type="button"
+                className="ask-button"
+                disabled={!canAsk || asking || value.trim().length < 3}
+                onClick={onAsk}
+              >
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M10 2.5 11.6 7l4.4 1.5-4.4 1.6L10 14.5l-1.6-4.4L4 8.5 8.4 7 10 2.5ZM15.5 13l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8Z" />
+                </svg>
+                {asking ? 'Asking…' : 'Ask AI'}
+              </button>
+            </>
           ) : (
             <kbd title="Press / to search">/</kbd>
           )}

@@ -11,6 +11,9 @@ dist/
 # Local config
 .env
 
+# Downloaded embedding model
+.model_cache/
+
 # Editors / OS
 .vscode/
 .idea/

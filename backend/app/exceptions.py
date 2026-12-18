@@ -30,6 +30,56 @@ class DocumentNotFound(AppError):
         super().__init__(f"Document {document_id} does not exist.")
 
 
+class ConversationNotFound(AppError):
+    status_code = 404
+    code = "conversation_not_found"
+
+    def __init__(self, conversation_id: int) -> None:
+        super().__init__(f"Conversation {conversation_id} does not exist.")
+
+
+class PlanNotFound(AppError):
+    status_code = 404
+    code = "plan_not_found"
+
+    def __init__(self, plan_id: int) -> None:
+        super().__init__(f"Plan {plan_id} does not exist.")
+
+
+class TaskNotFound(AppError):
+    status_code = 404
+    code = "task_not_found"
+
+    def __init__(self, task_id: int) -> None:
+        super().__init__(f"Task {task_id} does not exist.")
+
+
+class ApprovalNotFound(AppError):
+    status_code = 404
+    code = "approval_not_found"
+
+    def __init__(self, approval_id: int) -> None:
+        super().__init__(f"Approval {approval_id} does not exist.")
+
+
+class ApprovalAlreadyDecided(AppError):
+    status_code = 409
+    code = "approval_already_decided"
+
+    def __init__(self, status: str) -> None:
+        super().__init__(f"This proposal was already {status}.")
+
+
+class AILimitReached(AppError):
+    status_code = 429
+    code = "ai_limit_reached"
+
+
+class TooManyAttempts(AppError):
+    status_code = 429
+    code = "too_many_attempts"
+
+
 class UnsupportedFileType(AppError):
     status_code = 415
     code = "unsupported_file_type"
@@ -45,6 +95,41 @@ class EmptyFile(AppError):
     code = "empty_file"
 
 
+class NotAuthenticated(AppError):
+    status_code = 401
+    code = "not_authenticated"
+
+    def __init__(self, message: str = "Sign in to continue.") -> None:
+        super().__init__(message)
+
+
+class InvalidCredentials(AppError):
+    status_code = 401
+    code = "invalid_credentials"
+
+    def __init__(self) -> None:
+        # The same message for an unknown email and a wrong password, so neither leaks.
+        super().__init__("The email or password is incorrect.")
+
+
+class EmailTaken(AppError):
+    status_code = 409
+    code = "email_taken"
+
+    def __init__(self) -> None:
+        super().__init__("An account with this email already exists.")
+
+
+class AIUnavailable(AppError):
+    status_code = 503
+    code = "ai_unavailable"
+
+
+class AIRequestFailed(AppError):
+    status_code = 502
+    code = "ai_request_failed"
+
+
 class ExtractionError(Exception):
     """No text could be read from a file. The message is shown to the user."""
 
@@ -57,7 +142,10 @@ def error_response(
 
 
 async def handle_app_error(_: Request, exc: AppError) -> JSONResponse:
-    return error_response(exc.status_code, exc.code, exc.message)
+    response = error_response(exc.status_code, exc.code, exc.message)
+    if exc.status_code == 401:
+        response.headers["WWW-Authenticate"] = "Bearer"
+    return response
 
 
 async def handle_validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:

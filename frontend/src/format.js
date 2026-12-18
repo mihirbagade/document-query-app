@@ -24,3 +24,16 @@ export function formatAge(isoDate) {
   }
   return 'just now'
 }
+
+/** A due date as "14 Jan", and whether it has passed or is close. Dates carry no time zone. */
+export function formatDue(isoDate) {
+  const due = new Date(`${isoDate}T00:00:00`)
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const days = Math.round((due - today) / 86_400_000)
+  return {
+    label: due.toLocaleDateString('en', { day: 'numeric', month: 'short' }),
+    overdue: days < 0,
+    soon: days >= 0 && days <= 3,
+  }
+}
